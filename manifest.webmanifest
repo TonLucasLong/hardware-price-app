@@ -1,7 +1,7 @@
 {
-  "name": "PresyoPro Hardware Price Book",
-  "short_name": "PresyoPro",
-  "description": "Search prices, check profit, and make quotations for a hardware store.",
+  "name": "RAN21 Price Book",
+  "short_name": "RAN21",
+  "description": "Search prices, check profit, and make quotations for RAN21.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -6,7 +6,7 @@ const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 
 // ---------- state ----------
-const DEFAULT_SETTINGS = { name: 'Sample Hardware', contact: '', markup: 15, minMargin: 8, valid: 7, pin: '1234', vat: true };
+const DEFAULT_SETTINGS = { name: 'RAN21', contact: '', markup: 15, minMargin: 8, valid: 7, pin: '1234', vat: true };
 function sampleItems() {
   const now = Date.now();
   return window.SAMPLE_ITEMS.map(([name, cat, unit, cost, price, aliases], i) => ({
@@ -20,6 +20,7 @@ let S;
 try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
 if (!S || !Array.isArray(S.items)) S = freshState();
 S.settings = { ...DEFAULT_SETTINGS, ...S.settings };
+if (S.settings.name === 'Sample Hardware') S.settings.name = 'RAN21';
 const save = () => localStorage.setItem(KEY, JSON.stringify(S));
 
 // ---------- helpers ----------
