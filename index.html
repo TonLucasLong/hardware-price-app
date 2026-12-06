@@ -20,24 +20,29 @@
     <span class="logo" aria-hidden="true"></span>
     <div>
       <div class="store" id="storeName">RAN21</div>
-      <div class="sub">Price Book</div>
+      <div class="sub"><span data-i18n="tagline">Price Book</span> <span class="offtag" id="offTag" hidden data-i18n="offline">Offline</span></div>
     </div>
   </div>
-  <button class="mode" id="modeBtn" type="button" aria-label="Switch owner or staff mode">Owner</button>
+  <div class="top-actions">
+    <div class="lang" role="group" aria-label="Language / Wika">
+      <button type="button" data-lang="en">EN</button><button type="button" data-lang="tl">TL</button>
+    </div>
+    <button class="mode" id="modeBtn" type="button" data-i18n-aria="modeAria">Owner</button>
+  </div>
 </header>
 
 <div class="installbar" id="installBar" hidden>
-  <span id="installText">Install this app on your phone</span>
-  <button class="btn sm" id="installBtn" type="button">Install</button>
-  <button class="x" id="installX" type="button" aria-label="Dismiss">×</button>
+  <span id="installText" data-i18n="installDefault">Install this app on your phone</span>
+  <button class="btn sm" id="installBtn" type="button" data-i18n="install">Install</button>
+  <button class="x" id="installX" type="button" data-i18n-aria="dismiss">×</button>
 </div>
 
 <main>
   <!-- SEARCH -->
-  <section class="view active" id="view-search" aria-label="Search prices">
+  <section class="view active" id="view-search">
     <div class="searchbox">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
-      <input id="q" type="search" inputmode="search" autocomplete="off" placeholder="Type an item: semento, 10mm, yero…">
+      <input id="q" type="search" inputmode="search" autocomplete="off" data-i18n-ph="searchPh">
     </div>
     <div class="chips" id="chips"></div>
     <div class="hint" id="searchHint"></div>
@@ -45,106 +50,108 @@
   </section>
 
   <!-- ITEMS -->
-  <section class="view" id="view-items" aria-label="All items">
+  <section class="view" id="view-items">
     <div class="row-head">
-      <h1>All items <span class="count" id="itemCount"></span></h1>
+      <h1><span data-i18n="allItems">All items</span> <span class="count" id="itemCount"></span></h1>
       <div class="head-actions owner-only">
-        <button class="btn ghost sm" id="bulkBtn" type="button">Adjust prices</button>
-        <button class="btn sm" id="addBtn" type="button">+ Add item</button>
+        <button class="btn ghost sm" id="bulkBtn" type="button" data-i18n="bulk">Adjust prices</button>
+        <button class="btn sm" id="addBtn" type="button" data-i18n="addItem">+ Add item</button>
       </div>
     </div>
     <div class="searchbox small">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
-      <input id="iq" type="search" autocomplete="off" placeholder="Filter list">
+      <input id="iq" type="search" autocomplete="off" data-i18n-ph="filter">
     </div>
     <div id="itemList"></div>
   </section>
 
   <!-- QUOTE -->
-  <section class="view" id="view-quote" aria-label="Quotation">
+  <section class="view" id="view-quote">
     <div class="row-head">
       <h1 id="quoteTitle">New quotation</h1>
-      <button class="btn ghost sm" id="savedBtn" type="button">Saved (<span id="savedCount">0</span>)</button>
+      <button class="btn ghost sm" id="savedBtn" type="button"><span data-i18n="savedBtn">Saved</span> (<span id="savedCount">0</span>)</button>
     </div>
     <div class="card form">
-      <label>Customer<input id="qCustomer" placeholder="Name or company"></label>
-      <label>Project<input id="qProject" placeholder="e.g. 2-storey house, Dasmariñas"></label>
+      <label><span data-i18n="customer">Customer</span><input id="qCustomer" data-i18n-ph="customerPh"></label>
+      <label><span data-i18n="project">Project</span><input id="qProject" data-i18n-ph="projectPh"></label>
     </div>
     <div class="searchbox small">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-      <input id="qAdd" type="search" autocomplete="off" placeholder="Add an item to the quote">
+      <input id="qAdd" type="search" autocomplete="off" data-i18n-ph="qAddPh">
     </div>
     <ul class="picklist" id="qPick"></ul>
     <ul class="qlines" id="qLines"></ul>
     <div class="card totals" id="qTotals"></div>
     <div class="quote-actions">
-      <button class="btn" id="qShare" type="button">Send quote</button>
-      <button class="btn ghost" id="qPrint" type="button">Print / PDF</button>
-      <button class="btn ghost" id="qSave" type="button">Save</button>
-      <button class="btn ghost danger" id="qClear" type="button">Clear</button>
+      <button class="btn" id="qShare" type="button" data-i18n="share">Send quote</button>
+      <button class="btn ghost" id="qPrint" type="button" data-i18n="print">Print / PDF</button>
+      <button class="btn ghost" id="qSave" type="button" data-i18n="save">Save</button>
+      <button class="btn ghost danger" id="qClear" type="button" data-i18n="clear">Clear</button>
     </div>
   </section>
 
   <!-- SETTINGS -->
-  <section class="view" id="view-settings" aria-label="Settings">
-    <h1>Settings</h1>
+  <section class="view" id="view-settings">
+    <h1 data-i18n="settings">Settings</h1>
     <div class="card form" id="settingsForm">
-      <label>Store name<input id="sName"></label>
-      <label>Address / contact (shown on quotes)<input id="sContact" placeholder="Street, city · 0917 000 0000"></label>
+      <label><span data-i18n="language">Language</span>
+        <select id="sLang"><option value="en">English</option><option value="tl">Tagalog</option></select></label>
+      <label><span data-i18n="sName">Store name</span><input id="sName"></label>
+      <label><span data-i18n="sContact">Address / contact (shown on quotes)</span><input id="sContact" placeholder="Street, city · 0917 000 0000"></label>
       <div class="two">
-        <label>Default markup %<input id="sMarkup" type="number" inputmode="decimal" min="0" step="0.5"></label>
-        <label>Warn below margin %<input id="sMinMargin" type="number" inputmode="decimal" min="0" step="0.5"></label>
+        <label><span data-i18n="sMarkup">Default markup %</span><input id="sMarkup" type="number" inputmode="decimal" min="0" step="0.5"></label>
+        <label><span data-i18n="sMin">Warn below margin %</span><input id="sMinMargin" type="number" inputmode="decimal" min="0" step="0.5"></label>
       </div>
       <div class="two">
-        <label>Quote valid (days)<input id="sValid" type="number" inputmode="numeric" min="1"></label>
-        <label>Owner PIN<input id="sPin" type="password" inputmode="numeric" maxlength="8"></label>
+        <label><span data-i18n="sValid">Quote valid (days)</span><input id="sValid" type="number" inputmode="numeric" min="1"></label>
+        <label><span data-i18n="sPin">Owner PIN</span><input id="sPin" type="password" inputmode="numeric" maxlength="8"></label>
       </div>
-      <label class="check"><input id="sVat" type="checkbox"> Prices include 12% VAT (show VAT breakdown on quotes)</label>
+      <label class="check"><input id="sVat" type="checkbox"> <span data-i18n="sVat">Prices include 12% VAT (show VAT breakdown on quotes)</span></label>
     </div>
     <div class="card">
-      <h2>Your data</h2>
-      <p class="muted">Everything is saved on this phone. Back it up to move it to another phone.</p>
+      <h2 data-i18n="dataTitle">Your data</h2>
+      <p class="muted" data-i18n="dataSub"></p>
       <div class="quote-actions">
-        <button class="btn ghost" id="exportBtn" type="button">Back up</button>
-        <label class="btn ghost filebtn">Restore<input id="importFile" type="file" accept="application/json,.json"></label>
-        <button class="btn ghost danger" id="resetBtn" type="button">Reset demo</button>
+        <button class="btn ghost" id="exportBtn" type="button" data-i18n="backup">Back up</button>
+        <label class="btn ghost filebtn"><span data-i18n="restore">Restore</span><input id="importFile" type="file" accept="application/json,.json"></label>
+        <button class="btn ghost danger" id="resetBtn" type="button" data-i18n="reset">Reset demo</button>
       </div>
     </div>
-    <p class="muted center small">Demo build · sample prices only, replace with your own.</p>
+    <p class="muted center small" data-i18n="footer"></p>
   </section>
 </main>
 
 <nav class="tabs" aria-label="Main">
   <button class="tab active" data-view="search" type="button">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Search</button>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span data-i18n="tabSearch">Search</span></button>
   <button class="tab" data-view="items" type="button">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Items</button>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span data-i18n="tabItems">Items</span></button>
   <button class="tab" data-view="quote" type="button">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg>Quote<span class="badge" id="qBadge" hidden></span></button>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg><span data-i18n="tabQuote">Quote</span><span class="badge" id="qBadge" hidden></span></button>
   <button class="tab" data-view="settings" type="button">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Settings</button>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg><span data-i18n="tabSettings">Settings</span></button>
 </nav>
 
 <!-- Item editor -->
 <dialog id="itemDlg" class="sheet">
   <form method="dialog" id="itemForm">
-    <div class="sheet-head"><h2 id="itemDlgTitle">Edit item</h2><button class="x" value="cancel" aria-label="Close">×</button></div>
-    <label>Item name<input id="fName" required></label>
+    <div class="sheet-head"><h2 id="itemDlgTitle">Edit item</h2><button class="x" value="cancel" data-i18n-aria="close">×</button></div>
+    <label><span data-i18n="fName">Item name</span><input id="fName" required></label>
     <div class="two">
-      <label>Category<input id="fCat" list="catList" required></label>
-      <label>Unit<input id="fUnit" list="unitList" required placeholder="pc, bag, kg"></label>
+      <label><span data-i18n="fCat">Category</span><input id="fCat" list="catList" required></label>
+      <label><span data-i18n="fUnit">Unit</span><input id="fUnit" list="unitList" required data-i18n-ph="fUnitPh"></label>
     </div>
     <div class="three">
-      <label>Cost ₱<input id="fCost" type="number" inputmode="decimal" min="0" step="0.01" required></label>
-      <label>Markup %<input id="fMarkup" type="number" inputmode="decimal" step="0.1"></label>
-      <label>Selling ₱<input id="fPrice" type="number" inputmode="decimal" min="0" step="0.01" required></label>
+      <label><span data-i18n="fCost">Cost ₱</span><input id="fCost" type="number" inputmode="decimal" min="0" step="0.01" required></label>
+      <label><span data-i18n="fMarkup">Markup %</span><input id="fMarkup" type="number" inputmode="decimal" step="0.1"></label>
+      <label><span data-i18n="fPrice">Selling ₱</span><input id="fPrice" type="number" inputmode="decimal" min="0" step="0.01" required></label>
     </div>
     <div class="profitbar" id="fProfit"></div>
-    <button class="btn ghost sm" id="fSuggest" type="button">Use suggested price</button>
-    <label>Other search words<input id="fAliases" placeholder="Tagalog names, brand, nicknames"></label>
+    <button class="btn ghost sm" id="fSuggest" type="button" data-i18n="fSuggest">Use suggested price</button>
+    <label><span data-i18n="fAliases">Other search words</span><input id="fAliases" data-i18n-ph="fAliasesPh"></label>
     <div class="sheet-actions">
-      <button class="btn ghost danger" id="fDelete" type="button">Delete</button>
-      <button class="btn" id="fSave" value="save">Save</button>
+      <button class="btn ghost danger" id="fDelete" type="button" data-i18n="del">Delete</button>
+      <button class="btn" id="fSave" value="save" data-i18n="save">Save</button>
     </div>
   </form>
 </dialog>
@@ -152,33 +159,33 @@
 <!-- Bulk adjust -->
 <dialog id="bulkDlg" class="sheet">
   <form method="dialog" id="bulkForm">
-    <div class="sheet-head"><h2>Adjust prices</h2><button class="x" value="cancel" aria-label="Close">×</button></div>
-    <p class="muted">Supplier raised prices? Update a whole category at once.</p>
-    <label>Category<select id="bCat"></select></label>
+    <div class="sheet-head"><h2 data-i18n="bulk">Adjust prices</h2><button class="x" value="cancel" data-i18n-aria="close">×</button></div>
+    <p class="muted" data-i18n="bulkSub"></p>
+    <label><span data-i18n="fCat">Category</span><select id="bCat"></select></label>
     <div class="two">
-      <label>Cost change %<input id="bPct" type="number" inputmode="decimal" step="0.5" value="5"></label>
-      <label>Selling price<select id="bMode"><option value="keep">Keep same markup</option><option value="fixed">Leave as is</option></select></label>
+      <label><span data-i18n="bPct">Cost change %</span><input id="bPct" type="number" inputmode="decimal" step="0.5" value="5"></label>
+      <label><span data-i18n="bMode">Selling price</span><select id="bMode"><option value="keep" data-i18n="keep">Keep same markup</option><option value="fixed" data-i18n="fixed">Leave as is</option></select></label>
     </div>
     <p class="muted small" id="bPreview"></p>
-    <div class="sheet-actions"><button class="btn" value="apply">Apply</button></div>
+    <div class="sheet-actions"><button class="btn" value="apply" data-i18n="apply">Apply</button></div>
   </form>
 </dialog>
 
 <!-- PIN -->
 <dialog id="pinDlg" class="sheet small">
   <form method="dialog" id="pinForm">
-    <div class="sheet-head"><h2>Owner PIN</h2><button class="x" value="cancel" aria-label="Close">×</button></div>
-    <p class="muted">Owner mode shows costs and profit. Demo PIN: 1234.</p>
+    <div class="sheet-head"><h2 data-i18n="pinTitle">Owner PIN</h2><button class="x" value="cancel" data-i18n-aria="close">×</button></div>
+    <p class="muted" data-i18n="pinSub"></p>
     <input id="pinInput" type="password" inputmode="numeric" maxlength="8" autocomplete="off" class="pin">
     <p class="err" id="pinErr"></p>
-    <div class="sheet-actions"><button class="btn" value="ok">Unlock</button></div>
+    <div class="sheet-actions"><button class="btn" value="ok" data-i18n="unlock">Unlock</button></div>
   </form>
 </dialog>
 
 <!-- Saved quotes -->
 <dialog id="savedDlg" class="sheet">
   <form method="dialog">
-    <div class="sheet-head"><h2>Saved quotations</h2><button class="x" value="cancel" aria-label="Close">×</button></div>
+    <div class="sheet-head"><h2 data-i18n="savedTitle">Saved quotations</h2><button class="x" value="cancel" data-i18n-aria="close">×</button></div>
     <ul class="savedlist" id="savedList"></ul>
   </form>
 </dialog>
@@ -191,6 +198,7 @@
 <!-- Print-only quotation -->
 <div id="printQuote" class="print-only"></div>
 
+<script src="i18n.js"></script>
 <script src="data.js"></script>
 <script src="app.js"></script>
 </body>

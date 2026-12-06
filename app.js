@@ -21,7 +21,25 @@ try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
 if (!S || !Array.isArray(S.items)) S = freshState();
 S.settings = { ...DEFAULT_SETTINGS, ...S.settings };
 if (S.settings.name === 'Sample Hardware') S.settings.name = 'RAN21';
+if (!S.lang) S.lang = /^(fil|tl)/i.test(navigator.language || '') ? 'tl' : 'en';
 const save = () => localStorage.setItem(KEY, JSON.stringify(S));
+
+// ---------- language ----------
+function t(k, v = {}) {
+  const s = (window.I18N[S.lang] || {})[k] ?? window.I18N.en[k] ?? k;
+  return s.replace(/\{(\w+)\}/g, (m, x) => (x in v ? v[x] : m));
+}
+function applyLang() {
+  document.documentElement.lang = S.lang === 'tl' ? 'fil' : 'en';
+  $$('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  $$('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+  $$('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
+  $$('.lang button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === S.lang)));
+  setInstallText();
+}
+const t_ = t; // alias for spots where a local named t holds totals
+function setLang(l) { S.lang = l; save(); applyLang(); renderAll(); }
+$$('.lang button').forEach(b => b.onclick = () => setLang(b.dataset.lang));
 
 // ---------- helpers ----------
 const fmt0 = new Intl.NumberFormat('en-PH', { maximumFractionDigits: 2 });
@@ -37,9 +55,9 @@ const marginOf = (c, p) => p > 0 ? (p - c) / p * 100 : 0;
 function nicePrice(n) { return n < 100 ? Math.ceil(n) : Math.ceil(n / 5) * 5; }
 const suggest = (cost, m) => nicePrice(cost * (1 + m / 100));
 const isOwner = () => S.mode === 'owner';
-function ago(t) {
-  const d = Math.floor((Date.now() - t) / DAY);
-  return d <= 0 ? 'today' : d === 1 ? 'yesterday' : d < 31 ? d + ' days ago' : new Date(t).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' });
+function ago(ts) {
+  const d = Math.floor((Date.now() - ts) / DAY);
+  return d <= 0 ? t('today') : d === 1 ? t('yesterday') : d < 31 ? t('daysAgo', { n: d }) : new Date(ts).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.classList.add('show');
@@ -76,25 +94,25 @@ function highlight(raw, q) {
 }
 function ownerPills(it) {
   const m = marginOf(it.cost, it.price), bad = it.price < it.cost || m < S.settings.minMargin;
-  return `<span class="pill">Cost ${peso(it.cost)}</span>
-    <span class="pill ${bad ? 'bad' : 'good'}">Profit ${peso(r2(it.price - it.cost))}</span>
-    <span class="pill ${bad ? 'bad' : 'good'}">Margin ${pct(m)}</span>
-    <span class="pill">Markup ${pct(markupOf(it.cost, it.price))}</span>`;
+  return `<span class="pill">${t('cost')} ${peso(it.cost)}</span>
+    <span class="pill ${bad ? 'bad' : 'good'}">${t('profit')} ${peso(r2(it.price - it.cost))}</span>
+    <span class="pill ${bad ? 'bad' : 'good'}">${t('margin')} ${pct(m)}</span>
+    <span class="pill">${t('markup')} ${pct(markupOf(it.cost, it.price))}</span>`;
 }
 
 // ---------- mode ----------
 function applyMode() {
   document.body.classList.toggle('staff', !isOwner());
-  const b = $('#modeBtn'); b.textContent = isOwner() ? 'Owner' : 'Staff'; b.classList.toggle('staff', !isOwner());
+  const b = $('#modeBtn'); b.textContent = isOwner() ? t('owner') : t('staff'); b.classList.toggle('staff', !isOwner());
 }
 $('#modeBtn').onclick = () => {
-  if (isOwner()) { S.mode = 'staff'; save(); applyMode(); renderAll(); toast('Staff mode: costs and profit hidden'); }
+  if (isOwner()) { S.mode = 'staff'; save(); applyMode(); renderAll(); toast(t('staffToast')); }
   else { $('#pinInput').value = ''; $('#pinErr').textContent = ''; $('#pinDlg').showModal(); }
 };
 $('#pinForm').addEventListener('submit', e => {
   if (e.submitter?.value !== 'ok') return;
-  if ($('#pinInput').value === String(S.settings.pin)) { S.mode = 'owner'; save(); applyMode(); renderAll(); toast('Owner mode'); }
-  else { e.preventDefault(); $('#pinErr').textContent = 'Wrong PIN'; }
+  if ($('#pinInput').value === String(S.settings.pin)) { S.mode = 'owner'; save(); applyMode(); renderAll(); toast(t('ownerToast')); }
+  else { e.preventDefault(); $('#pinErr').textContent = t('wrongPin'); }
 });
 
 // ---------- tabs ----------
@@ -110,31 +128,31 @@ $$('.tab').forEach(t => t.onclick = () => {
 let chip = '';
 function renderChips() {
   $('#chips').innerHTML = ['', ...cats()].map(c =>
-    `<button type="button" class="chip ${c === chip ? 'on' : ''}" data-c="${esc(c)}">${c ? esc(c) : 'All'}</button>`).join('');
+    `<button type="button" class="chip ${c === chip ? 'on' : ''}" data-c="${esc(c)}">${c ? esc(c) : t('all')}</button>`).join('');
 }
 $('#chips').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; chip = b.dataset.c; renderChips(); renderResults(); };
 $('#q').addEventListener('input', renderResults);
 
 function renderResults() {
   const q = $('#q').value, list = search(q, chip);
-  $('#searchHint').textContent = q || chip ? `${list.length} item${list.length === 1 ? '' : 's'} found`
-    : `${S.items.length} items in your price book. Try typing "semento", "10mm" or "yero".`;
+  $('#searchHint').textContent = q || chip ? (list.length === 1 ? t('found1') : t('foundN', { n: list.length }))
+    : t('hintAll', { n: S.items.length });
   if (!list.length) {
-    $('#results').innerHTML = `<li class="empty"><b>No match for "${esc(q)}"</b>${isOwner() ? 'Add it to your price book so the next person finds it.<br><br><button class="btn sm" type="button" data-addnew="1">+ Add "' + esc(q) + '"</button>' : 'Ask the owner to add it.'}</li>`;
+    $('#results').innerHTML = `<li class="empty"><b>${esc(t('noMatch', { q }))}</b>${isOwner() ? esc(t('noMatchOwner')) + '<br><br><button class="btn sm" type="button" data-addnew="1">' + esc(t('addNamed', { q })) + '</button>' : esc(t('noMatchStaff'))}</li>`;
     return;
   }
   $('#results').innerHTML = list.slice(0, 80).map(it => `
     <li class="res">
       <div class="res-top">
         <div><div class="res-name">${highlight(it.name, q)}</div><div class="res-cat">${esc(it.cat)}</div></div>
-        <div class="res-price"><b>${peso(it.price)}</b><span>per ${esc(it.unit)}</span></div>
+        <div class="res-price"><b>${peso(it.price)}</b><span>${esc(t('per', { u: it.unit }))}</span></div>
       </div>
       <div class="res-owner owner-only">${ownerPills(it)}</div>
       <div class="res-actions">
-        <button class="btn sm" type="button" data-quote="${it.id}">+ Add to quote</button>
-        <button class="btn ghost sm owner-only" type="button" data-edit="${it.id}">Edit price</button>
+        <button class="btn sm" type="button" data-quote="${it.id}">${t('addQuote')}</button>
+        <button class="btn ghost sm owner-only" type="button" data-edit="${it.id}">${t('editPrice')}</button>
       </div>
-      <div class="updated">Price updated ${ago(it.updated)}</div>
+      <div class="updated">${t('updated', { when: ago(it.updated) })}</div>
     </li>`).join('');
 }
 $('#results').onclick = e => {
@@ -155,9 +173,9 @@ function renderItems() {
   $('#itemList').innerHTML = keys.length ? keys.map(c => `
     <div class="group"><h3>${esc(c)}</h3>${groups[c].sort((a, b) => a.name.localeCompare(b.name)).map(it => `
       <button class="irow" type="button" data-id="${it.id}">
-        <div><div class="n">${esc(it.name)}</div><div class="u">per ${esc(it.unit)}</div></div>
-        <div class="p"><b>${peso(it.price)}</b><small class="owner-only">cost ${peso(it.cost)} · ${pct(marginOf(it.cost, it.price))}</small></div>
-      </button>`).join('')}</div>`).join('') : '<p class="empty">Nothing matches.</p>';
+        <div><div class="n">${esc(it.name)}</div><div class="u">${esc(t('per', { u: it.unit }))}</div></div>
+        <div class="p"><b>${peso(it.price)}</b><small class="owner-only">${t('costSmall')} ${peso(it.cost)} · ${pct(marginOf(it.cost, it.price))}</small></div>
+      </button>`).join('')}</div>`).join('') : `<p class="empty">${t('nothing')}</p>`;
 }
 $('#itemList').onclick = e => {
   const b = e.target.closest('.irow'); if (!b) return;
@@ -169,7 +187,7 @@ $('#addBtn').onclick = () => openEditor(null);
 let editing = null;
 function openEditor(id, presetName = '') {
   editing = id ? S.items.find(i => i.id === id) : null;
-  $('#itemDlgTitle').textContent = editing ? 'Edit item' : 'Add item';
+  $('#itemDlgTitle').textContent = editing ? t('editItem') : t('newItem');
   $('#catList').innerHTML = cats().map(c => `<option value="${esc(c)}">`).join('');
   const it = editing || { name: presetName, cat: chip || '', unit: 'pc', cost: '', price: '', aliases: '' };
   $('#fName').value = it.name; $('#fCat').value = it.cat; $('#fUnit').value = it.unit;
@@ -181,11 +199,11 @@ function openEditor(id, presetName = '') {
 }
 function updateProfitBar() {
   const c = +$('#fCost').value, p = +$('#fPrice').value, bar = $('#fProfit');
-  if (!c || !p) { bar.textContent = 'Enter cost and selling price to see your profit.'; bar.className = 'profitbar'; return; }
+  if (!c || !p) { bar.textContent = t('profitEmpty'); bar.className = 'profitbar'; return; }
   const m = marginOf(c, p), bad = p < c || m < S.settings.minMargin;
   bar.className = 'profitbar' + (bad ? ' bad' : '');
-  bar.textContent = p < c ? `Losing ${peso2(c - p)} per unit. Selling price is below cost.`
-    : `Profit ${peso2(p - c)} per unit · margin ${pct(m)}${bad ? ' (below your ' + S.settings.minMargin + '% floor)' : ''}`;
+  bar.textContent = p < c ? t('losing', { x: peso2(c - p) })
+    : t('profitLine', { x: peso2(p - c), m: pct(m) }) + (bad ? t('belowFloor', { f: S.settings.minMargin }) : '');
 }
 $('#fCost').addEventListener('input', () => {
   const c = +$('#fCost').value, m = $('#fMarkup').value;
@@ -203,12 +221,12 @@ $('#fPrice').addEventListener('input', () => {
   updateProfitBar();
 });
 $('#fSuggest').onclick = () => {
-  const c = +$('#fCost').value; if (!c) return toast('Enter the cost first');
+  const c = +$('#fCost').value; if (!c) return toast(t('enterCost'));
   $('#fMarkup').value = S.settings.markup; $('#fPrice').value = suggest(c, S.settings.markup); updateProfitBar();
 };
 $('#fDelete').onclick = () => {
-  if (!editing || !confirm(`Delete "${editing.name}"?`)) return;
-  S.items = S.items.filter(i => i !== editing); save(); $('#itemDlg').close(); renderAll(); toast('Item deleted');
+  if (!editing || !confirm(t('confirmDelete', { n: editing.name }))) return;
+  S.items = S.items.filter(i => i !== editing); save(); $('#itemDlg').close(); renderAll(); toast(t('itemDeleted'));
 };
 $('#itemForm').addEventListener('submit', e => {
   if (e.submitter?.value !== 'save') return;
@@ -220,12 +238,12 @@ $('#itemForm').addEventListener('submit', e => {
   } else {
     S.items.push({ id: 'i' + Date.now().toString(36), ...d, updated: Date.now() });
   }
-  save(); renderAll(); toast(editing ? 'Saved' : 'Item added');
+  save(); renderAll(); toast(editing ? t('saved') : t('itemAdded'));
 });
 
 // ---------- bulk adjust ----------
 $('#bulkBtn').onclick = () => {
-  $('#bCat').innerHTML = '<option value="">All categories</option>' + cats().map(c => `<option>${esc(c)}</option>`).join('');
+  $('#bCat').innerHTML = `<option value="">${t('allCats')}</option>` +cats().map(c => `<option>${esc(c)}</option>`).join('');
   bulkPreview(); $('#bulkDlg').showModal();
 };
 function bulkCalc(it, p, mode) {
@@ -238,7 +256,7 @@ function bulkPreview() {
   const list = S.items.filter(i => !c || i.cat === c);
   if (!list.length) { $('#bPreview').textContent = ''; return; }
   const ex = list[0], n = bulkCalc(ex, p, mode);
-  $('#bPreview').textContent = `${list.length} items. Example: ${ex.name}, cost ${peso(ex.cost)} → ${peso(n.cost)}, selling ${peso(ex.price)} → ${peso(n.price)}.`;
+  $('#bPreview').textContent = t('bulkPreview', { n: list.length, name: ex.name, a: peso(ex.cost), b: peso(n.cost), c: peso(ex.price), d: peso(n.price) });
 }
 ['#bCat', '#bPct', '#bMode'].forEach(s => $(s).addEventListener('input', bulkPreview));
 $('#bulkForm').addEventListener('submit', e => {
@@ -246,7 +264,7 @@ $('#bulkForm').addEventListener('submit', e => {
   const c = $('#bCat').value, p = +$('#bPct').value || 0, mode = $('#bMode').value;
   let n = 0;
   S.items.forEach(it => { if (c && it.cat !== c) return; Object.assign(it, bulkCalc(it, p, mode), { updated: Date.now() }); n++; });
-  save(); renderAll(); toast(`${n} prices updated`);
+  save(); renderAll(); toast(t('pricesUpdated', { n }));
 });
 
 // ---------- quotation ----------
@@ -256,7 +274,7 @@ function addToQuote(id) {
   const line = Q().lines.find(l => l.id === id);
   if (line) line.qty = r2(line.qty + 1);
   else Q().lines.push({ id, name: it.name, unit: it.unit, price: it.price, cost: it.cost, qty: 1 });
-  save(); renderBadge(); toast(`Added: ${it.name}`);
+  save(); renderBadge(); toast(t('added', { n: it.name }));
   if (view === 'quote') renderQuote();
 }
 function quoteTotals(q) {
@@ -283,7 +301,7 @@ $('#qProject').addEventListener('input', e => { Q().project = e.target.value; sa
 
 function renderQuote() {
   const q = Q();
-  $('#quoteTitle').textContent = q.no ? q.no : 'New quotation';
+  $('#quoteTitle').textContent = q.no ? q.no : t('newQuote');
   $('#qCustomer').value = q.customer; $('#qProject').value = q.project;
   $('#savedCount').textContent = S.quotes.length;
   $('#qLines').innerHTML = q.lines.length ? q.lines.map((l, i) => `
@@ -291,12 +309,12 @@ function renderQuote() {
       <div class="qline-top"><div><div class="n">${esc(l.name)}</div><div class="u">${peso2(l.price)} / ${esc(l.unit)}</div></div>
       <div class="amt">${peso2(l.price * l.qty)}</div></div>
       <div class="qline-bot">
-        <div class="stepper"><button type="button" data-dec="${i}" aria-label="Less">−</button>
-        <input type="number" inputmode="decimal" min="0" step="any" value="${l.qty}" data-qty="${i}" aria-label="Quantity">
-        <button type="button" data-inc="${i}" aria-label="More">+</button></div>
-        <button class="linkbtn" type="button" data-del="${i}">Remove</button>
+        <div class="stepper"><button type="button" data-dec="${i}" aria-label="${t('less')}">−</button>
+        <input type="number" inputmode="decimal" min="0" step="any" value="${l.qty}" data-qty="${i}" aria-label="${t('qty')}">
+        <button type="button" data-inc="${i}" aria-label="${t('more')}">+</button></div>
+        <button class="linkbtn" type="button" data-del="${i}">${t('remove')}</button>
       </div>
-    </li>`).join('') : '<li class="empty"><b>No items yet</b>Search above, or tap "+ Add to quote" on the Search tab.</li>';
+    </li>`).join('') : `<li class="empty"><b>${t('noItems')}</b>${esc(t('noItemsSub'))}</li>`;
   renderTotals();
   renderBadge();
 }
@@ -305,12 +323,12 @@ function renderTotals() {
   const vatable = r2(t.total / 1.12), vat = r2(t.total - vatable);
   const m = t.sub ? t.profit / (t.sub - (+q.discount || 0)) * 100 : 0;
   $('#qTotals').innerHTML = `
-    <div class="tr"><span>Subtotal</span><span>${peso2(t.sub)}</span></div>
-    <div class="tr"><span>Less discount ₱</span><input type="number" inputmode="decimal" min="0" id="qDisc" value="${q.discount || ''}" placeholder="0"></div>
-    <div class="tr"><span>Delivery fee ₱</span><input type="number" inputmode="decimal" min="0" id="qDeliv" value="${q.delivery || ''}" placeholder="0"></div>
-    <div class="tr grand"><span>Total</span><span>${peso2(t.total)}</span></div>
-    ${s.vat ? `<div class="tr vat"><span>VATable sales</span><span>${peso2(vatable)}</span></div><div class="tr vat"><span>VAT 12%</span><span>${peso2(vat)}</span></div>` : ''}
-    ${q.lines.length ? `<div class="owner-box owner-only ${t.profit < 0 || m < s.minMargin ? 'bad' : ''}">Your cost ${peso2(t.cost)} · Gross profit <b>${peso2(t.profit)}</b> (${pct(m)} margin)${t.profit < 0 ? '. This quote loses money.' : ''}</div>` : ''}`;
+    <div class="tr"><span>${t_('subtotal')}</span><span>${peso2(t.sub)}</span></div>
+    <div class="tr"><span>${t_('discount')}</span><input type="number" inputmode="decimal" min="0" id="qDisc" value="${q.discount || ''}" placeholder="0"></div>
+    <div class="tr"><span>${t_('delivery')}</span><input type="number" inputmode="decimal" min="0" id="qDeliv" value="${q.delivery || ''}" placeholder="0"></div>
+    <div class="tr grand"><span>${t_('total')}</span><span>${peso2(t.total)}</span></div>
+    ${s.vat ? `<div class="tr vat"><span>${t_('vatable')}</span><span>${peso2(vatable)}</span></div><div class="tr vat"><span>${t_('vat')}</span><span>${peso2(vat)}</span></div>` : ''}
+    ${q.lines.length ? `<div class="owner-box owner-only ${t.profit < 0 || m < s.minMargin ? 'bad' : ''}">${t_('ownerBox', { c: peso2(t.cost), p: peso2(t.profit), m: pct(m) })}${t.profit < 0 ? t_('loses') : ''}</div>` : ''}`;
 }
 $('#qTotals').addEventListener('change', e => {
   if (e.target.id === 'qDisc') Q().discount = Math.max(0, +e.target.value || 0);
@@ -331,17 +349,17 @@ $('#qLines').addEventListener('change', e => {
 
 function saveQuote(silent) {
   const q = Q();
-  if (!q.lines.length) { toast('Add items first'); return false; }
+  if (!q.lines.length) { toast(t('addFirst')); return false; }
   if (!q.no) { q.no = `Q-${new Date().getFullYear()}-${String(S.seq++).padStart(4, '0')}`; q.id = q.no; }
   const copy = JSON.parse(JSON.stringify(q)); copy.saved = Date.now();
   const i = S.quotes.findIndex(x => x.id === q.id);
   if (i > -1) S.quotes[i] = copy; else S.quotes.unshift(copy);
-  save(); renderQuote(); if (!silent) toast(`Saved ${q.no}`);
+  save(); renderQuote(); if (!silent) toast(t('savedNo', { no: q.no }));
   return true;
 }
 $('#qSave').onclick = () => saveQuote();
 $('#qClear').onclick = () => {
-  if (Q().lines.length && !confirm('Start a new quotation? Unsaved changes will be lost.')) return;
+  if (Q().lines.length && !confirm(t('confirmClear'))) return;
   S.quote = freshQuote(); save(); renderQuote();
 };
 function quoteText(q) {
@@ -361,8 +379,8 @@ $('#qShare').onclick = async () => {
   if (!saveQuote(true)) return;
   const text = quoteText(Q());
   if (navigator.share) { try { await navigator.share({ title: Q().no, text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-  try { await navigator.clipboard.writeText(text); toast('Quote copied. Paste it in Messenger or Viber'); }
-  catch (e) { prompt('Copy this quote:', text); }
+  try { await navigator.clipboard.writeText(text); toast(t('copied')); }
+  catch (e) { prompt(t('copyThis'), text); }
 };
 $('#qPrint').onclick = () => {
   if (!saveQuote(true)) return;
@@ -386,27 +404,28 @@ $('#qPrint').onclick = () => {
 $('#savedBtn').onclick = () => { renderSaved(); $('#savedDlg').showModal(); };
 function renderSaved() {
   $('#savedList').innerHTML = S.quotes.length ? S.quotes.map((q, i) => `
-    <li><div><b>${esc(q.no)}</b> · ${peso2(quoteTotals(q).total)}<div class="meta">${esc(q.customer || 'No customer')} · ${new Date(q.saved).toLocaleDateString('en-PH')}</div></div>
-    <div><button class="btn sm" type="button" data-open="${i}">Open</button> <button class="linkbtn" type="button" data-rm="${i}">Delete</button></div></li>`).join('')
-    : '<li class="muted">No saved quotations yet.</li>';
+    <li><div><b>${esc(q.no)}</b> · ${peso2(quoteTotals(q).total)}<div class="meta">${esc(q.customer || t('noCustomer'))} · ${new Date(q.saved).toLocaleDateString('en-PH')}</div></div>
+    <div><button class="btn sm" type="button" data-open="${i}">${t('open')}</button> <button class="linkbtn" type="button" data-rm="${i}">${t('del')}</button></div></li>`).join('')
+    : `<li class="muted">${t('noSaved')}</li>`;
 }
 $('#savedList').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.open) { S.quote = JSON.parse(JSON.stringify(S.quotes[+b.dataset.open])); save(); $('#savedDlg').close(); renderQuote(); }
-  if (b.dataset.rm && confirm('Delete this saved quotation?')) { S.quotes.splice(+b.dataset.rm, 1); save(); renderSaved(); renderQuote(); }
+  if (b.dataset.rm && confirm(t('confirmRm'))) { S.quotes.splice(+b.dataset.rm, 1); save(); renderSaved(); renderQuote(); }
 };
 
 // ---------- settings ----------
-const SMAP = { sName: 'name', sContact: 'contact', sMarkup: 'markup', sMinMargin: 'minMargin', sValid: 'valid', sPin: 'pin', sVat: 'vat' };
+const SMAP = { sLang: 'lang', sName: 'name', sContact: 'contact', sMarkup: 'markup', sMinMargin: 'minMargin', sValid: 'valid', sPin: 'pin', sVat: 'vat' };
 function renderSettings() {
-  for (const [id, k] of Object.entries(SMAP)) { const el = $('#' + id); if (el.type === 'checkbox') el.checked = !!S.settings[k]; else el.value = S.settings[k]; }
+  for (const [id, k] of Object.entries(SMAP)) { const el = $('#' + id); if (k === 'lang') el.value = S.lang; else if (el.type === 'checkbox') el.checked = !!S.settings[k]; else el.value = S.settings[k]; }
 }
 $('#settingsForm').addEventListener('change', e => {
   const k = SMAP[e.target.id]; if (!k) return;
+  if (k === 'lang') { setLang(e.target.value); return; }
   let v = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
   if (['markup', 'minMargin', 'valid'].includes(k)) v = Math.max(0, +v || 0);
-  if (k === 'pin' && !v) { toast('PIN cannot be empty'); renderSettings(); return; }
-  S.settings[k] = v; save(); renderHeader(); toast('Saved');
+  if (k === 'pin' && !v) { toast(t('pinEmpty')); renderSettings(); return; }
+  S.settings[k] = v; save(); renderHeader(); toast(t('saved'));
 });
 $('#exportBtn').onclick = () => {
   const blob = new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' });
@@ -419,14 +438,14 @@ $('#importFile').onchange = async e => {
   try {
     const d = JSON.parse(await f.text());
     if (!Array.isArray(d.items)) throw new Error('bad file');
-    if (!confirm(`Replace this phone's data with ${d.items.length} items from the backup?`)) return;
-    S = { ...freshState(), ...d, settings: { ...DEFAULT_SETTINGS, ...d.settings } }; save(); renderAll(); toast('Backup restored');
-  } catch (err) { toast('That file is not a valid backup'); }
+    if (!confirm(t('confirmImport', { n: d.items.length }))) return;
+    S = { ...freshState(), ...d, settings: { ...DEFAULT_SETTINGS, ...d.settings } }; save(); renderAll(); toast(t('restored'));
+  } catch (err) { toast(t('badBackup')); }
   e.target.value = '';
 };
 $('#resetBtn').onclick = () => {
-  if (!confirm('Erase everything and reload the sample price list?')) return;
-  S = freshState(); save(); chip = ''; $('#q').value = ''; renderAll(); toast('Demo reset');
+  if (!confirm(t('confirmReset'))) return;
+  S = freshState(); save(); chip = ''; $('#q').value = ''; renderAll(); toast(t('resetDone'));
 };
 
 // ---------- dialogs: close buttons skip validation ----------
@@ -434,7 +453,7 @@ $$('dialog .x').forEach(b => { b.type = 'button'; b.onclick = () => b.closest('d
 $$('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
 
 // ---------- render ----------
-function renderHeader() { $('#storeName').textContent = S.settings.name || 'My Hardware'; document.title = (S.settings.name || 'Price Book') + ' · Price Book'; }
+function renderHeader() { $('#storeName').textContent = S.settings.name || 'My Hardware'; document.title = (S.settings.name || 'RAN21') + ' · ' + t('tagline'); }
 function renderAll() {
   renderHeader(); applyMode(); renderBadge();
   if (view === 'search') { renderChips(); renderResults(); }
@@ -442,16 +461,21 @@ function renderAll() {
   if (view === 'quote') renderQuote();
   if (view === 'settings') renderSettings();
 }
-renderAll();
+
+// ---------- offline indicator ----------
+function netState() { $('#offTag').hidden = navigator.onLine; }
+addEventListener('online', netState); addEventListener('offline', netState);
+// Ask the browser to keep this data (stops Safari/Chrome clearing it when storage runs low)
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
 // ---------- install banner ----------
+const SHARE_ICON = '<svg aria-hidden="true" viewBox="0 0 24 24" style="width:17px;height:17px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5v10h14V11h-1"/></svg>';
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const bar = $('#installBar');
 let deferred = null;
 if (!standalone && !localStorage.getItem('pp.installDismissed')) {
   if (isIOS) {
-    $('#installText').innerHTML = 'Install: tap <b>Share</b> <svg aria-hidden="true" viewBox="0 0 24 24" style="width:17px;height:17px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5v10h14V11h-1"/></svg> then <b>Add to Home Screen</b>';
     $('#installBtn').hidden = true; bar.hidden = false;
   }
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; bar.hidden = false; });
@@ -460,7 +484,13 @@ $('#installBtn').onclick = async () => {
   if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; bar.hidden = true;
 };
 $('#installX').onclick = () => { bar.hidden = true; localStorage.setItem('pp.installDismissed', '1'); };
-addEventListener('appinstalled', () => { bar.hidden = true; toast('Installed. Open it from your home screen'); });
+addEventListener('appinstalled', () => { bar.hidden = true; toast(t('installed')); });
+
+function setInstallText() {
+  if (isIOS) $('#installText').innerHTML = t('installIOS', { icon: SHARE_ICON });
+  else $('#installText').textContent = t('installDefault');
+}
+applyLang(); netState(); renderAll();
 
 if ('serviceWorker' in navigator &&(location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
