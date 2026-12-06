@@ -443,7 +443,25 @@ function renderAll() {
 }
 renderAll();
 
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+// ---------- install banner ----------
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const bar = $('#installBar');
+let deferred = null;
+if (!standalone && !localStorage.getItem('pp.installDismissed')) {
+  if (isIOS) {
+    $('#installText').innerHTML = 'Install: tap <b>Share</b> <svg aria-hidden="true" viewBox="0 0 24 24" style="width:17px;height:17px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5v10h14V11h-1"/></svg> then <b>Add to Home Screen</b>';
+    $('#installBtn').hidden = true; bar.hidden = false;
+  }
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; bar.hidden = false; });
+}
+$('#installBtn').onclick = async () => {
+  if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; bar.hidden = true;
+};
+$('#installX').onclick = () => { bar.hidden = true; localStorage.setItem('pp.installDismissed', '1'); };
+addEventListener('appinstalled', () => { bar.hidden = true; toast('Installed. Open it from your home screen'); });
+
+if ('serviceWorker' in navigator &&(location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 })();
