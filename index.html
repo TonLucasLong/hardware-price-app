@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f2328">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PresyoPro">
+<title>PresyoPro · Hardware Price Book</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true"></span>
+    <div>
+      <div class="store" id="storeName">Sample Hardware</div>
+      <div class="sub">Price Book</div>
+    </div>
+  </div>
+  <button class="mode" id="modeBtn" type="button" aria-label="Switch owner or staff mode">Owner</button>
+</header>
+
+<main>
+  <!-- SEARCH -->
+  <section class="view active" id="view-search" aria-label="Search prices">
+    <div class="searchbox">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input id="q" type="search" inputmode="search" autocomplete="off" placeholder="Type an item: semento, 10mm, yero…">
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="hint" id="searchHint"></div>
+    <ul class="results" id="results"></ul>
+  </section>
+
+  <!-- ITEMS -->
+  <section class="view" id="view-items" aria-label="All items">
+    <div class="row-head">
+      <h1>All items <span class="count" id="itemCount"></span></h1>
+      <div class="head-actions owner-only">
+        <button class="btn ghost sm" id="bulkBtn" type="button">Adjust prices</button>
+        <button class="btn sm" id="addBtn" type="button">+ Add item</button>
+      </div>
+    </div>
+    <div class="searchbox small">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input id="iq" type="search" autocomplete="off" placeholder="Filter list">
+    </div>
+    <div id="itemList"></div>
+  </section>
+
+  <!-- QUOTE -->
+  <section class="view" id="view-quote" aria-label="Quotation">
+    <div class="row-head">
+      <h1 id="quoteTitle">New quotation</h1>
+      <button class="btn ghost sm" id="savedBtn" type="button">Saved (<span id="savedCount">0</span>)</button>
+    </div>
+    <div class="card form">
+      <label>Customer<input id="qCustomer" placeholder="Name or company"></label>
+      <label>Project<input id="qProject" placeholder="e.g. 2-storey house, Dasmariñas"></label>
+    </div>
+    <div class="searchbox small">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      <input id="qAdd" type="search" autocomplete="off" placeholder="Add an item to the quote">
+    </div>
+    <ul class="picklist" id="qPick"></ul>
+    <ul class="qlines" id="qLines"></ul>
+    <div class="card totals" id="qTotals"></div>
+    <div class="quote-actions">
+      <button class="btn" id="qShare" type="button">Send quote</button>
+      <button class="btn ghost" id="qPrint" type="button">Print / PDF</button>
+      <button class="btn ghost" id="qSave" type="button">Save</button>
+      <button class="btn ghost danger" id="qClear" type="button">Clear</button>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="view" id="view-settings" aria-label="Settings">
+    <h1>Settings</h1>
+    <div class="card form" id="settingsForm">
+      <label>Store name<input id="sName"></label>
+      <label>Address / contact (shown on quotes)<input id="sContact" placeholder="Street, city · 0917 000 0000"></label>
+      <div class="two">
+        <label>Default markup %<input id="sMarkup" type="number" inputmode="decimal" min="0" step="0.5"></label>
+        <label>Warn below margin %<input id="sMinMargin" type="number" inputmode="decimal" min="0" step="0.5"></label>
+      </div>
+      <div class="two">
+        <label>Quote valid (days)<input id="sValid" type="number" inputmode="numeric" min="1"></label>
+        <label>Owner PIN<input id="sPin" type="password" inputmode="numeric" maxlength="8"></label>
+      </div>
+      <label class="check"><input id="sVat" type="checkbox"> Prices include 12% VAT (show VAT breakdown on quotes)</label>
+    </div>
+    <div class="card">
+      <h2>Your data</h2>
+      <p class="muted">Everything is saved on this phone. Back it up to move it to another phone.</p>
+      <div class="quote-actions">
+        <button class="btn ghost" id="exportBtn" type="button">Back up</button>
+        <label class="btn ghost filebtn">Restore<input id="importFile" type="file" accept="application/json,.json"></label>
+        <button class="btn ghost danger" id="resetBtn" type="button">Reset demo</button>
+      </div>
+    </div>
+    <p class="muted center small">Demo build · sample prices only, replace with your own.</p>
+  </section>
+</main>
+
+<nav class="tabs" aria-label="Main">
+  <button class="tab active" data-view="search" type="button">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Search</button>
+  <button class="tab" data-view="items" type="button">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Items</button>
+  <button class="tab" data-view="quote" type="button">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg>Quote<span class="badge" id="qBadge" hidden></span></button>
+  <button class="tab" data-view="settings" type="button">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Settings</button>
+</nav>
+
+<!-- Item editor -->
+<dialog id="itemDlg" class="sheet">
+  <form method="dialog" id="itemForm">
+    <div class="sheet-head"><h2 id="itemDlgTitle">Edit item</h2><button class="x" value="cancel" aria-label="Close">×</button></div>
+    <label>Item name<input id="fName" required></label>
+    <div class="two">
+      <label>Category<input id="fCat" list="catList" required></label>
+      <label>Unit<input id="fUnit" list="unitList" required placeholder="pc, bag, kg"></label>
+    </div>
+    <div class="three">
+      <label>Cost ₱<input id="fCost" type="number" inputmode="decimal" min="0" step="0.01" required></label>
+      <label>Markup %<input id="fMarkup" type="number" inputmode="decimal" step="0.1"></label>
+      <label>Selling ₱<input id="fPrice" type="number" inputmode="decimal" min="0" step="0.01" required></label>
+    </div>
+    <div class="profitbar" id="fProfit"></div>
+    <button class="btn ghost sm" id="fSuggest" type="button">Use suggested price</button>
+    <label>Other search words<input id="fAliases" placeholder="Tagalog names, brand, nicknames"></label>
+    <div class="sheet-actions">
+      <button class="btn ghost danger" id="fDelete" type="button">Delete</button>
+      <button class="btn" id="fSave" value="save">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Bulk adjust -->
+<dialog id="bulkDlg" class="sheet">
+  <form method="dialog" id="bulkForm">
+    <div class="sheet-head"><h2>Adjust prices</h2><button class="x" value="cancel" aria-label="Close">×</button></div>
+    <p class="muted">Supplier raised prices? Update a whole category at once.</p>
+    <label>Category<select id="bCat"></select></label>
+    <div class="two">
+      <label>Cost change %<input id="bPct" type="number" inputmode="decimal" step="0.5" value="5"></label>
+      <label>Selling price<select id="bMode"><option value="keep">Keep same markup</option><option value="fixed">Leave as is</option></select></label>
+    </div>
+    <p class="muted small" id="bPreview"></p>
+    <div class="sheet-actions"><button class="btn" value="apply">Apply</button></div>
+  </form>
+</dialog>
+
+<!-- PIN -->
+<dialog id="pinDlg" class="sheet small">
+  <form method="dialog" id="pinForm">
+    <div class="sheet-head"><h2>Owner PIN</h2><button class="x" value="cancel" aria-label="Close">×</button></div>
+    <p class="muted">Owner mode shows costs and profit. Demo PIN: 1234.</p>
+    <input id="pinInput" type="password" inputmode="numeric" maxlength="8" autocomplete="off" class="pin">
+    <p class="err" id="pinErr"></p>
+    <div class="sheet-actions"><button class="btn" value="ok">Unlock</button></div>
+  </form>
+</dialog>
+
+<!-- Saved quotes -->
+<dialog id="savedDlg" class="sheet">
+  <form method="dialog">
+    <div class="sheet-head"><h2>Saved quotations</h2><button class="x" value="cancel" aria-label="Close">×</button></div>
+    <ul class="savedlist" id="savedList"></ul>
+  </form>
+</dialog>
+
+<datalist id="catList"></datalist>
+<datalist id="unitList"><option>pc</option><option>bag</option><option>kg</option><option>length</option><option>sheet</option><option>cu.m</option><option>meter</option><option>gallon</option><option>liter</option><option>box</option><option>roll</option><option>pair</option><option>can</option><option>tube</option></datalist>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- Print-only quotation -->
+<div id="printQuote" class="print-only"></div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
